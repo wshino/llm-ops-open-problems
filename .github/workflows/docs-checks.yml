@@ -1,0 +1,17 @@
+name: docs-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # bin/check-*.py --history replays the commit that carried each weed
+          fetch-depth: 0
+      - name: bin/verify-checks.sh
+        run: bin/verify-checks.sh
