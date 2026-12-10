@@ -6,4 +6,4 @@ check's own error message already says.
 
 | Rule | Enforced by |
 |---|---|
-| Write the X post examples as one problem in personal voice, with no digest heading and no call to action | `bin/check-post-examples.py` |
+| X post examples drifted into a digest heading and a closing call to action | `bin/check-post-examples.py` |

@@ -9,58 +9,102 @@ from pathlib import Path
 
 TARGET = "docs/x-post-template.md"
 HISTORY = "574c629"
-BANNED = {
+DIGEST = {
     "今週の": "one post is one problem, not a weekly digest",
-    "週次の未解決問題": "one post is one problem, not a weekly digest",
+    "週次": "one post is one problem, not a weekly digest",
+    "まとめ": "one post is one problem, not a weekly digest",
+}
+CALL_TO_ACTION = {
     "ぜひ": "no call to action; end on the issue URL",
     "お気軽に": "no call to action; end on the issue URL",
     "解けそうなものがあれば": "no call to action; end on the issue URL",
+    "反応あれば": "no call to action; end on the issue URL",
 }
-FENCE = re.compile(r"^\s*```")
+HEADING = re.compile(r"^[^。、！？]{1,20}$")
+FENCE = re.compile(r"^\s*(`{3,})")
+
+
+def blocks(text):
+    out, current, start, width = [], None, 0, 0
+    for lineno, line in enumerate(text.splitlines(), 1):
+        fence = FENCE.match(line)
+        if fence:
+            ticks = len(fence.group(1))
+            if current is None:
+                current, start, width = [], lineno, ticks
+            elif ticks >= width and not line.strip()[ticks:].strip():
+                out.append((start, current))
+                current = None
+            continue
+        if current is not None:
+            current.append((lineno, line))
+    if current is not None:
+        out.append((start, current))
+    return out
 
 
 def violations(text, label):
     found = []
-    inside = False
-    for lineno, line in enumerate(text.splitlines(), 1):
-        if FENCE.match(line):
-            inside = not inside
-            continue
-        if not inside:
-            continue
-        for phrase, why in BANNED.items():
-            if phrase in line:
-                found.append(f"{label}:{lineno}: {phrase}: {why} -> {line.strip()}")
+    for _, block in blocks(text):
+        for lineno, line in block:
+            line = line.strip()
+            phrases = dict(CALL_TO_ACTION)
+            if HEADING.match(line):
+                phrases.update(DIGEST)
+            seen = set()
+            for phrase, why in phrases.items():
+                if phrase in line and why not in seen:
+                    seen.add(why)
+                    found.append(f"{label}:{lineno}: {phrase}: {why} -> {line}")
     return found
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--file", default=TARGET)
-    parser.add_argument("--history", action="store_true")
-    args = parser.parse_args()
-
-    if args.history:
-        old = subprocess.run(
+def history_text():
+    try:
+        return subprocess.run(
             ["git", "show", f"{HISTORY}:{TARGET}"],
             check=True,
             capture_output=True,
             text=True,
         ).stdout
-        found = violations(old, f"{HISTORY}:{TARGET}")
-        if not found:
-            print(f"FAIL {HISTORY}:{TARGET} passes; this check no longer catches its weed")
+    except subprocess.CalledProcessError:
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--file")
+    mode.add_argument("--history", action="store_true")
+    args = parser.parse_args()
+
+    label = f"{HISTORY}:{TARGET}" if args.history else (args.file or TARGET)
+    if args.history:
+        text = history_text()
+        if text is None:
+            print(f"FAIL cannot read {label}; this check needs the full history (git fetch --unshallow)")
             return 1
-        print(f"ok {HISTORY}:{TARGET} is caught ({len(found)} violations)")
+    else:
+        text = Path(label).read_text(encoding="utf-8")
+
+    if not blocks(text):
+        print(f"FAIL {label}: no fenced example block; nothing to check")
+        return 1
+
+    found = violations(text, label)
+    if args.history:
+        if not found:
+            print(f"FAIL {label} passes; this check no longer catches its weed")
+            return 1
+        print(f"ok {label} is caught ({len(found)} violations)")
         return 0
 
-    found = violations(Path(args.file).read_text(), args.file)
     for line in found:
         print(line)
     if found:
         print(f"\n{len(found)} promo-voice line(s) in an example post.")
         return 1
-    print(f"ok {args.file} examples stay in personal voice")
+    print(f"ok {label} examples stay in personal voice")
     return 0
 
 
