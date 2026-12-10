@@ -23,10 +23,11 @@ bin/verify-checks.sh
 Full history is required, because each check replays an old commit.
 
 ```bash
-git cat-file -e 574c629:README.md && git cat-file -e 574c629:docs/x-post-template.md && echo history-ok
+git cat-file -e 574c629:README.md && echo history-ok
 ```
 
-`shallow` or partial clones fail this. Fix with `git fetch --unshallow`.
+Each check names its own `HISTORY` revision; assert every one of them. `shallow` or
+partial clones fail this. Fix with `git fetch --unshallow`.
 
 ## Drive
 

@@ -6,4 +6,4 @@ check's own error message already says.
 
 | Rule | Enforced by |
 |---|---|
-| List problems through the `label:problem` issue query, never by enumerating them in README | `bin/check-readme-problem-list.py` |
+| README carried its own table of the 7 open problems | `bin/check-readme-problem-list.py` |
