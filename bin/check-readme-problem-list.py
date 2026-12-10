@@ -9,22 +9,34 @@ from pathlib import Path
 
 TARGET = "README.md"
 HISTORY = "574c629"
-LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.|\|)")
-PROBLEM_LINK = re.compile(
-    r"\]\((?:(?:\./)?seeds/|(?:https://github\.com/wshino/llm-ops-open-problems)?/issues/\d+)"
-)
+SECTION = "いま挙がっている問題"
+HEADING = re.compile(r"^#{1,6}\s")
+SECTION_HEADING = re.compile(rf"^#{{1,6}}\s*{SECTION}\s*$")
+LIST_ROW = re.compile(r"^\s*(?:[-*+]|\d+\.|\|)")
 FIX = (
     "list problems with the label:problem issue query in README "
-    "'## いま挙がっている問題', not by enumerating them"
+    f"'## {SECTION}', not by listing them in that section"
 )
 
 
-def violations(text, label):
-    found = []
-    for lineno, line in enumerate(text.splitlines(), 1):
-        if LIST_ITEM.match(line) and PROBLEM_LINK.search(line):
-            found.append(f"{label}:{lineno}: {line.strip()}")
-    return found
+def rows_in_section(lines):
+    """Return the (lineno, line) pairs under the problems heading, or None when it is absent."""
+    start = next((i for i, line in enumerate(lines) if SECTION_HEADING.match(line)), None)
+    if start is None:
+        return None
+    end = next(
+        (i for i in range(start + 1, len(lines)) if HEADING.match(lines[i])),
+        len(lines),
+    )
+    return [(i + 1, lines[i]) for i in range(start + 1, end)]
+
+
+def violations(rows, label):
+    return [
+        f"{label}:{lineno}: {line.strip()}"
+        for lineno, line in rows
+        if LIST_ROW.match(line)
+    ]
 
 
 def main():
@@ -34,24 +46,33 @@ def main():
     args = parser.parse_args()
 
     if args.history:
-        old = subprocess.run(
+        result = subprocess.run(
             ["git", "show", f"{HISTORY}:{TARGET}"],
-            check=True,
             capture_output=True,
             text=True,
-        ).stdout
-        found = violations(old, f"{HISTORY}:{TARGET}")
+            encoding="utf-8",
+        )
+        if result.returncode != 0:
+            print(f"FAIL cannot read {HISTORY}:{TARGET}; shallow clone? git fetch --unshallow")
+            return 1
+        rows = rows_in_section(result.stdout.splitlines()) or []
+        found = violations(rows, f"{HISTORY}:{TARGET}")
         if not found:
             print(f"FAIL {HISTORY}:{TARGET} passes; this check no longer catches its weed")
             return 1
         print(f"ok {HISTORY}:{TARGET} is caught ({len(found)} violations)")
         return 0
 
-    found = violations(Path(args.file).read_text(), args.file)
+    rows = rows_in_section(Path(args.file).read_text(encoding="utf-8").splitlines())
+    if rows is None:
+        print(f"{args.file} has no '## {SECTION}' section. {FIX}")
+        return 1
+
+    found = violations(rows, args.file)
     for line in found:
         print(line)
     if found:
-        print(f"\n{len(found)} enumerated problem link(s). {FIX}")
+        print(f"\n{len(found)} enumerated problem row(s). {FIX}")
         return 1
     print(f"ok {args.file} lists problems through the issue query")
     return 0
