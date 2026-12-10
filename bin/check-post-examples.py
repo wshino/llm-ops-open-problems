@@ -24,38 +24,34 @@ HEADING = re.compile(r"^[^。、！？]{1,20}$")
 FENCE = re.compile(r"^\s*(`{3,})")
 
 
-def blocks(text):
-    out, current, width = [], None, 0
+def example_lines(text):
+    out, inside, width = [], False, 0
     for lineno, line in enumerate(text.splitlines(), 1):
         fence = FENCE.match(line)
         if fence:
             ticks = len(fence.group(1))
-            if current is None:
-                current, width = [], ticks
+            if not inside:
+                inside, width = True, ticks
             elif ticks >= width and not line.strip()[ticks:].strip():
-                out.append(current)
-                current = None
+                inside = False
             continue
-        if current is not None:
-            current.append((lineno, line))
-    if current is not None:
-        out.append(current)
+        if inside:
+            out.append((lineno, line))
     return out
 
 
-def violations(text, label):
+def violations(lines, label):
     found = []
-    for block in blocks(text):
-        for lineno, line in block:
-            line = line.strip()
-            phrases = dict(CALL_TO_ACTION)
-            if HEADING.match(line):
-                phrases.update(DIGEST)
-            seen = set()
-            for phrase, why in phrases.items():
-                if phrase in line and why not in seen:
-                    seen.add(why)
-                    found.append(f"{label}:{lineno}: {phrase}: {why} -> {line}")
+    for lineno, line in lines:
+        line = line.strip()
+        phrases = dict(CALL_TO_ACTION)
+        if HEADING.match(line):
+            phrases.update(DIGEST)
+        seen = set()
+        for phrase, why in phrases.items():
+            if phrase in line and why not in seen:
+                seen.add(why)
+                found.append(f"{label}:{lineno}: {phrase}: {why} -> {line}")
     return found
 
 
@@ -87,11 +83,12 @@ def main():
     else:
         text = Path(label).read_text(encoding="utf-8")
 
-    if not blocks(text):
-        print(f"FAIL {label}: no fenced example block; nothing to check")
+    lines = example_lines(text)
+    if not any(line.strip() for _, line in lines):
+        print(f"FAIL {label}: no fenced example block with content; nothing to check")
         return 1
 
-    found = violations(text, label)
+    found = violations(lines, label)
     if args.history:
         if not found:
             print(f"FAIL {label} passes; this check no longer catches its weed")
