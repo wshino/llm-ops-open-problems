@@ -25,27 +25,27 @@ FENCE = re.compile(r"^\s*(`{3,})")
 
 
 def blocks(text):
-    out, current, start, width = [], None, 0, 0
+    out, current, width = [], None, 0
     for lineno, line in enumerate(text.splitlines(), 1):
         fence = FENCE.match(line)
         if fence:
             ticks = len(fence.group(1))
             if current is None:
-                current, start, width = [], lineno, ticks
+                current, width = [], ticks
             elif ticks >= width and not line.strip()[ticks:].strip():
-                out.append((start, current))
+                out.append(current)
                 current = None
             continue
         if current is not None:
             current.append((lineno, line))
     if current is not None:
-        out.append((start, current))
+        out.append(current)
     return out
 
 
 def violations(text, label):
     found = []
-    for _, block in blocks(text):
+    for block in blocks(text):
         for lineno, line in block:
             line = line.strip()
             phrases = dict(CALL_TO_ACTION)
