@@ -12,7 +12,7 @@ HISTORY = "574c629"
 SECTION = "いま挙がっている問題"
 HEADING = re.compile(r"^#{1,6}\s")
 SECTION_HEADING = re.compile(rf"^#{{1,6}}\s*{SECTION}\s*$")
-LIST_ROW = re.compile(r"^\s*(?:[-*+]|\d+\.|\|)")
+LIST_ROW = re.compile(r"^\s*(?:[-*+]\s|\d+\.\s|\|)")
 FIX = (
     "list problems with the label:problem issue query in README "
     f"'## {SECTION}', not by listing them in that section"
@@ -65,7 +65,7 @@ def main():
 
     rows = rows_in_section(Path(args.file).read_text(encoding="utf-8").splitlines())
     if rows is None:
-        print(f"{args.file} has no '## {SECTION}' section. {FIX}")
+        print(f"{args.file} has no '## {SECTION}' section, so nothing is checked. {FIX}")
         return 1
 
     found = violations(rows, args.file)
