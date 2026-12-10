@@ -3,8 +3,14 @@
 set -uo pipefail
 shopt -s nullglob
 
+checks=(bin/check-*.py)
+if [ ${#checks[@]} -eq 0 ]; then
+  echo "FAIL no bin/check-*.py; this suite would pass without checking anything"
+  exit 1
+fi
+
 status=0
-for check in bin/check-*.py; do
+for check in "${checks[@]}"; do
   echo "== $check"
   python3 "$check" || status=1
   python3 "$check" --history || status=1
