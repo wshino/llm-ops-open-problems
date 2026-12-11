@@ -7,3 +7,4 @@ check's own error message already says.
 | Mistake | Enforced by |
 |---|---|
 | README carried its own table of the 7 open problems | `bin/check-readme-problem-list.py` |
+| X post examples drifted into a digest heading and a closing call to action | `bin/check-post-examples.py` |
