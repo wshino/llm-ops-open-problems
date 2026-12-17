@@ -28,15 +28,23 @@ def violations(script, tmp):
     empty = Path(tmp) / "empty.md"
     empty.write_text("", encoding="utf-8")
     both = run(script, ["--file", str(empty), "--history"], REPO)
+    both_output = both.stdout + both.stderr
     if both.returncode == 0:
         found.append(f"{script.name}: --file with --history exited 0; reject the pair instead of ignoring --file")
-    elif "Traceback" in both.stdout + both.stderr:
-        found.append(f"{script.name}: --file with --history printed a traceback")
+    elif both.returncode != 2 or "Traceback" in both_output:
+        found.append(
+            f"{script.name}: --file with --history exited {both.returncode}; argparse must reject the pair with exit 2"
+        )
     no_history = run(script, ["--history"], tmp)
+    no_history_output = no_history.stdout + no_history.stderr
     if no_history.returncode == 0:
         found.append(f"{script.name}: --history exited 0 without git history; a missing history must FAIL")
-    elif "Traceback" in no_history.stdout + no_history.stderr:
+    elif "Traceback" in no_history_output:
         found.append(f"{script.name}: --history without git history printed a traceback instead of FAIL")
+    elif no_history.returncode != 1 or "FAIL" not in no_history_output:
+        found.append(
+            f"{script.name}: --history without git history exited {no_history.returncode} without FAIL; a missing history must FAIL with exit 1"
+        )
     return found
 
 
