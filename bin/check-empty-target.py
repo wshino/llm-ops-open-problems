@@ -56,9 +56,12 @@ def main():
             old.write_text(result.stdout, encoding="utf-8")
             empty = Path(tmp) / "empty.md"
             empty.write_text("", encoding="utf-8")
-            findings = audit([old], empty)
-        if not findings:
-            print(f"FAIL {HISTORY}:{TARGET} fails on an empty file; this check no longer catches its weed")
+            old_result = run_check(old, empty)
+        if old_result.returncode != 0:
+            print(
+                f"FAIL {HISTORY}:{TARGET} exited {old_result.returncode} on an empty file; "
+                "this check no longer passes on an empty file"
+            )
             return 1
         print(f"ok {HISTORY}:{TARGET} passes on an empty file")
         return 0
