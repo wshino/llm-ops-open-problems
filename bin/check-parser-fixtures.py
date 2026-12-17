@@ -7,8 +7,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-HISTORY = "5a29a9e"
-TARGET = "bin/check-post-examples.py"
 CHECKS_DIR = Path(__file__).resolve().parent
 HISTORY_CASES = [
     ("5a29a9e", "bin/check-post-examples.py"),
