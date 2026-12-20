@@ -42,9 +42,11 @@ def violations(rows, label):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", default=TARGET)
-    parser.add_argument("--history", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--file")
+    mode.add_argument("--history", action="store_true")
     args = parser.parse_args()
+    path = args.file or TARGET
 
     if args.history:
         result = subprocess.run(
@@ -64,18 +66,18 @@ def main():
         print(f"ok {HISTORY}:{TARGET} is caught ({len(found)} violations)")
         return 0
 
-    rows = rows_in_section(Path(args.file).read_text(encoding="utf-8").splitlines())
+    rows = rows_in_section(Path(path).read_text(encoding="utf-8").splitlines())
     if rows is None:
-        print(f"{args.file} has no '## {SECTION}' section, so nothing is checked. {FIX}")
+        print(f"{path} has no '## {SECTION}' section, so nothing is checked. {FIX}")
         return 1
 
-    found = violations(rows, args.file)
+    found = violations(rows, path)
     for line in found:
         print(line)
     if found:
         print(f"\n{len(found)} enumerated problem row(s). {FIX}")
         return 1
-    print(f"ok {args.file} lists problems through the issue query")
+    print(f"ok {path} lists problems through the issue query")
     return 0
 
 
