@@ -13,6 +13,7 @@ SECTION = "いま挙がっている問題"
 HEADING = re.compile(r"^#{1,6}\s")
 SECTION_HEADING = re.compile(rf"^#{{1,6}}\s*{SECTION}\s*$")
 LIST_ROW = re.compile(r"^\s*(?:[-*+]\s|\d+\.\s|\|)")
+THEMATIC_BREAK = re.compile(r"^\s*([-*_])(?:\s*\1){2,}\s*$")
 FIX = (
     "list problems with the label:problem issue query in README "
     f"'## {SECTION}', not by listing them in that section"
@@ -35,7 +36,7 @@ def violations(rows, label):
     return [
         f"{label}:{lineno}: {line.strip()}"
         for lineno, line in rows
-        if LIST_ROW.match(line)
+        if LIST_ROW.match(line) and not THEMATIC_BREAK.match(line)
     ]
 
 

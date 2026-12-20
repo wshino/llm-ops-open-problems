@@ -10,3 +10,4 @@ check's own error message already says.
 | X post examples drifted into a digest heading and a closing call to action | `bin/check-post-examples.py` |
 | A check passed on an empty target instead of failing | `bin/check-empty-target.py` |
 | A check ignored --file with --history and crashed on missing history | `bin/check-cli-contract.py` |
+| A check flagged clean prose or missed a bad variant because it matched text loosely | `bin/check-parser-fixtures.py` |
