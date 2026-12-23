@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fail when a bin/check-*.py ignores --file with --history or crashes without history."""
+"""Fail when a bin/check-*.py ignores --file with --history or crashes without history.
+
+Mistake: A check ignored --file with --history and crashed on missing history
+"""
 
 import argparse
 import subprocess

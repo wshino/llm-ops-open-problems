@@ -6,9 +6,10 @@ description: Prove that bin/check-*.py still fails on the commit that carried it
 # Verify docs checks
 
 There is no app to launch. The real artifact is the check script plus the commit
-that carried the mistake it prevents. Every check in `bin/check-*.py` names its
-own `HISTORY` revision, so the list of checks is discovered by glob and there is
-no map to keep in sync.
+that carried the mistake it prevents. Every check in `bin/check-*.py` declares
+the history it replays in `HISTORY` or `HISTORY_CASES`, and
+`bin/check-rule-table.py` keeps the AGENTS.md rule table and the Doctor ref
+below in sync with the checks.
 
 ## Launch
 
@@ -26,8 +27,9 @@ Full history is required, because each check replays an old commit.
 git cat-file -e 574c629:README.md && echo history-ok
 ```
 
-Each check names its own `HISTORY` revision; assert every one of them. `shallow` or
-partial clones fail this. Fix with `git fetch --unshallow`.
+`bin/check-rule-table.py` asserts every declared `HISTORY` / `HISTORY_CASES`
+ref exists and every `git cat-file -e` ref in this file is read by a check.
+`shallow` or partial clones fail this. Fix with `git fetch --unshallow`.
 
 ## Drive
 
@@ -44,8 +46,8 @@ code alone.
 ## Evidence
 
 Paste the full `bin/verify-checks.sh` output. It must end in `PASS`, with one
-`ok <rev>:<path> is caught` line per check. A run whose only evidence is the
-working-tree pass proves nothing about the weed.
+`ok ...` line per check for both the working tree and `--history`. A run whose
+only evidence is the working-tree pass proves nothing about the weed.
 
 To see a check go red on purpose, point it at a copy of the bad version:
 

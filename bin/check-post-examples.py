@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fail when the X post examples drift back to digest headings or a call to action."""
+"""Fail when the X post examples drift back to digest headings or a call to action.
+
+Mistake: X post examples drifted into a digest heading and a closing call to action
+"""
 
 import argparse
 import re
