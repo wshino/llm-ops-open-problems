@@ -45,6 +45,14 @@ def collect_loads(tree):
     return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
 
 
+def walk_scope(nodes):
+    for node in nodes:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            continue
+        yield node
+        yield from walk_scope(ast.iter_child_nodes(node))
+
+
 def analyze_scope(body_nodes, all_loads, label, findings):
     assigned = {}
     for node in body_nodes:
@@ -61,13 +69,19 @@ def analyze_scope(body_nodes, all_loads, label, findings):
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             for name, lineno in import_names(node):
                 assigned.setdefault(name, lineno)
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            pass
-        else:
-            for child in ast.walk(node):
-                if isinstance(child, ast.For):
-                    for name in bound_names(child.target):
-                        assigned.setdefault(name.id, child.lineno)
+        elif isinstance(node, (ast.For, ast.AsyncFor)):
+            for name in bound_names(node.target):
+                assigned.setdefault(name.id, node.lineno)
+        elif isinstance(node, (ast.With, ast.AsyncWith)):
+            for item in node.items:
+                if item.optional_vars is not None:
+                    for name in bound_names(item.optional_vars):
+                        assigned.setdefault(name.id, node.lineno)
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            assigned.setdefault(node.name, node.lineno)
+        elif isinstance(node, ast.NamedExpr):
+            for name in bound_names(node.target):
+                assigned.setdefault(name.id, node.lineno)
     for name, lineno in sorted(assigned.items(), key=lambda item: (item[1], item[0])):
         if name.startswith("_"):
             continue
@@ -86,7 +100,6 @@ def analyze_source(source, label):
         return [f"{label}: no statements; nothing to inspect"]
     findings = []
     module_loads = collect_loads(tree)
-    module_nodes = []
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             fn_loads = collect_loads(node)
@@ -97,11 +110,7 @@ def analyze_source(source, label):
                 if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
             ]
             analyze_scope(local_nodes, fn_loads, f"{label}:{node.name}", findings)
-        elif isinstance(node, ast.ClassDef):
-            continue
-        else:
-            module_nodes.append(node)
-    analyze_scope(module_nodes, module_loads, label, findings)
+    analyze_scope(list(walk_scope(tree.body)), module_loads, label, findings)
     return findings
 
 
