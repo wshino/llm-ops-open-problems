@@ -14,8 +14,7 @@ from pathlib import Path
 
 from rule_table import END, START, table_lines
 
-HISTORY = "5a29a9e"
-TARGET = "bin/check-post-examples.py"
+HISTORY_CASES = [("5a29a9e", "bin/check-post-examples.py")]
 CHECKS_DIR = Path(__file__).resolve().parent
 ROOT = CHECKS_DIR.parent
 SKILL = Path(".cursor/skills/verify-docs-checks/SKILL.md")
@@ -126,15 +125,16 @@ def main():
     args = parser.parse_args()
 
     if args.history:
+        revision = HISTORY_CASES[0][0]
         with tempfile.TemporaryDirectory() as tmp:
-            if not materialize(HISTORY, tmp):
-                print(f"FAIL cannot read {HISTORY}; shallow clone? git fetch --unshallow")
+            if not materialize(revision, tmp):
+                print(f"FAIL cannot read {revision}; shallow clone? git fetch --unshallow")
                 return 1
             findings = validate(Path(tmp), ROOT)
         if not findings:
-            print(f"FAIL {HISTORY} passes the rule-table check; this check no longer catches its weed")
+            print(f"FAIL {revision} passes the rule-table check; this check no longer catches its weed")
             return 1
-        print(f"ok {HISTORY} drifts from the checks ({len(findings)} finding(s))")
+        print(f"ok {revision} drifts from the checks ({len(findings)} finding(s))")
         return 0
 
     if args.root:
