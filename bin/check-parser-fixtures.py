@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Fail when a bin/check-*.py misreads real prose or lets a bad line through."""
 
-import argparse
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import check_support
 
 CHECKS_DIR = Path(__file__).resolve().parent
 HISTORY_CASES = [
@@ -78,27 +79,17 @@ def run_cases(script, cases, tmp):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--file")
-    mode.add_argument("--history", action="store_true")
-    args = parser.parse_args()
+    args = check_support.parse_mode_args()
 
     if args.history:
         with tempfile.TemporaryDirectory() as tmp:
             failures = []
             for revision, target in HISTORY_CASES:
-                result = subprocess.run(
-                    ["git", "show", f"{revision}:{target}"],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                )
-                if result.returncode != 0:
-                    print(f"FAIL cannot read {revision}:{target}; shallow clone? git fetch --unshallow")
+                text = check_support.read_history(revision, target)
+                if text is None:
                     return 1
                 old = Path(tmp) / Path(target).name
-                old.write_text(result.stdout, encoding="utf-8")
+                old.write_text(text, encoding="utf-8")
                 mismatches = run_cases(old, SPECS[old.name], tmp)
                 if not mismatches:
                     failures.append(f"{revision}:{target} passes every fixture; this check no longer catches its weed")

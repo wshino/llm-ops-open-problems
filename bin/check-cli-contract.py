@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Fail when a bin/check-*.py ignores --file with --history or crashes without history."""
 
-import argparse
+import ast
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import check_support
 
 HISTORY = "860a169"
 TARGET = "bin/check-readme-problem-list.py"
@@ -23,8 +25,23 @@ def run(script, args, cwd):
     )
 
 
+def uses_support(script):
+    try:
+        tree = ast.parse(script.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import) and any(alias.name == "check_support" for alias in node.names):
+            return True
+        if isinstance(node, ast.ImportFrom) and node.module == "check_support":
+            return True
+    return False
+
+
 def violations(script, tmp):
     found = []
+    if not uses_support(script):
+        found.append(f"{script.name}: copies its own CLI/history code; import bin/check_support.py instead")
     empty = Path(tmp) / "empty.md"
     empty.write_text("", encoding="utf-8")
     both = run(script, ["--file", str(empty), "--history"], REPO)
@@ -49,25 +66,15 @@ def violations(script, tmp):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--file")
-    mode.add_argument("--history", action="store_true")
-    args = parser.parse_args()
+    args = check_support.parse_mode_args()
 
     if args.history:
-        result = subprocess.run(
-            ["git", "show", f"{HISTORY}:{TARGET}"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-        if result.returncode != 0:
-            print(f"FAIL cannot read {HISTORY}:{TARGET}; shallow clone? git fetch --unshallow")
+        text = check_support.read_history(HISTORY, TARGET)
+        if text is None:
             return 1
         with tempfile.TemporaryDirectory() as tmp:
             old = Path(tmp) / Path(TARGET).name
-            old.write_text(result.stdout, encoding="utf-8")
+            old.write_text(text, encoding="utf-8")
             found = violations(old, tmp)
         if not found:
             print(f"FAIL {HISTORY}:{TARGET} passes the CLI contract; this check no longer catches its weed")
