@@ -4,11 +4,11 @@
 Mistake: A check script left unused names behind after a rewrite.
 """
 
-import argparse
 import ast
-import subprocess
 import sys
 from pathlib import Path
+
+import check_support
 
 HISTORY = "49e099a"
 TARGET = "bin/check-parser-fixtures.py"
@@ -119,23 +119,13 @@ def run_file(path):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--file")
-    mode.add_argument("--history", action="store_true")
-    args = parser.parse_args()
+    args = check_support.parse_mode_args()
 
     if args.history:
-        result = subprocess.run(
-            ["git", "show", f"{HISTORY}:{TARGET}"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-        if result.returncode != 0:
-            print(f"FAIL cannot read {HISTORY}:{TARGET}; shallow clone? git fetch --unshallow")
+        text = check_support.read_history(HISTORY, TARGET)
+        if text is None:
             return 1
-        findings = analyze_source(result.stdout, f"{HISTORY}:{TARGET}")
+        findings = analyze_source(text, f"{HISTORY}:{TARGET}")
         if not findings:
             print(f"FAIL {HISTORY}:{TARGET} has no unused names; this check no longer catches its weed")
             return 1

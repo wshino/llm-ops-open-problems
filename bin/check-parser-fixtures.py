@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fail when a bin/check-*.py misreads real prose or lets a bad line through."""
+"""Fail when a bin/check-*.py misreads real prose or lets a bad line through.
+
+Mistake: A check flagged clean prose or missed a bad variant because it matched text loosely
+"""
 
 import subprocess
 import sys

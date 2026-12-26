@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fail when a bin/check-*.py passes on an empty file instead of failing."""
+"""Fail when a bin/check-*.py passes on an empty file instead of failing.
+
+Mistake: A check passed on an empty target instead of failing
+"""
 
 import subprocess
 import sys

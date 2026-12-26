@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fail when README enumerates problems instead of pointing at the issue query."""
+"""Fail when README enumerates problems instead of pointing at the issue query.
+
+Mistake: README carried its own table of the 7 open problems
+"""
 
 import re
 import sys

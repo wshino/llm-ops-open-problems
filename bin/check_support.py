@@ -5,8 +5,8 @@ import argparse
 import subprocess
 
 
-def parse_mode_args():
-    parser = argparse.ArgumentParser()
+def parse_mode_args(parser=None):
+    parser = parser or argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--file")
     mode.add_argument("--history", action="store_true")
