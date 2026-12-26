@@ -13,4 +13,5 @@ check's docstring `Mistake:` line; edit the check and run `bin/render-rule-table
 | X post examples drifted into a digest heading and a closing call to action | `bin/check-post-examples.py` |
 | README carried its own table of the 7 open problems | `bin/check-readme-problem-list.py` |
 | The rule table and Doctor path drifted from the checks, and every garden PR conflicted on AGENTS.md. | `bin/check-rule-table.py` |
+| A check script left unused names behind after a rewrite. | `bin/check-unused-code.py` |
 <!-- rule-table:end -->

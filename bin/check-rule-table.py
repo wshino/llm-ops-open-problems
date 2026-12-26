@@ -12,6 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import check_support
 from rule_table import END, START, table_lines
 
 HISTORY_CASES = [("5a29a9e", "bin/check-post-examples.py")]
@@ -118,11 +119,8 @@ def materialize(revision, tmp):
 
 def main():
     parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--file")
-    mode.add_argument("--history", action="store_true")
     parser.add_argument("--root")
-    args = parser.parse_args()
+    args = check_support.parse_mode_args(parser)
 
     if args.history:
         revision = HISTORY_CASES[0][0]

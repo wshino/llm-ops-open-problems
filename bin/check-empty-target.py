@@ -4,11 +4,12 @@
 Mistake: A check passed on an empty target instead of failing
 """
 
-import argparse
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import check_support
 
 HISTORY = "5a29a9e"
 TARGET = "bin/check-post-examples.py"
@@ -38,25 +39,15 @@ def audit(scripts, empty):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--file")
-    mode.add_argument("--history", action="store_true")
-    args = parser.parse_args()
+    args = check_support.parse_mode_args()
 
     if args.history:
-        result = subprocess.run(
-            ["git", "show", f"{HISTORY}:{TARGET}"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-        if result.returncode != 0:
-            print(f"FAIL cannot read {HISTORY}:{TARGET}; shallow clone? git fetch --unshallow")
+        text = check_support.read_history(HISTORY, TARGET)
+        if text is None:
             return 1
         with tempfile.TemporaryDirectory() as tmp:
             old = Path(tmp) / Path(TARGET).name
-            old.write_text(result.stdout, encoding="utf-8")
+            old.write_text(text, encoding="utf-8")
             empty = Path(tmp) / "empty.md"
             empty.write_text("", encoding="utf-8")
             old_result = run_check(old, empty)

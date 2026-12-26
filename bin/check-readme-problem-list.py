@@ -4,11 +4,11 @@
 Mistake: README carried its own table of the 7 open problems
 """
 
-import argparse
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import check_support
 
 TARGET = "README.md"
 HISTORY = "574c629"
@@ -44,24 +44,14 @@ def violations(rows, label):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--file")
-    mode.add_argument("--history", action="store_true")
-    args = parser.parse_args()
+    args = check_support.parse_mode_args()
     path = args.file or TARGET
 
     if args.history:
-        result = subprocess.run(
-            ["git", "show", f"{HISTORY}:{TARGET}"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-        if result.returncode != 0:
-            print(f"FAIL cannot read {HISTORY}:{TARGET}; shallow clone? git fetch --unshallow")
+        text = check_support.read_history(HISTORY, TARGET)
+        if text is None:
             return 1
-        rows = rows_in_section(result.stdout.splitlines()) or []
+        rows = rows_in_section(text.splitlines()) or []
         found = violations(rows, f"{HISTORY}:{TARGET}")
         if not found:
             print(f"FAIL {HISTORY}:{TARGET} passes; this check no longer catches its weed")

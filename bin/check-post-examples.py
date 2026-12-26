@@ -4,11 +4,11 @@
 Mistake: X post examples drifted into a digest heading and a closing call to action
 """
 
-import argparse
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import check_support
 
 TARGET = "docs/x-post-template.md"
 HISTORY = "574c629"
@@ -58,30 +58,13 @@ def violations(lines, label):
     return found
 
 
-def history_text():
-    try:
-        return subprocess.run(
-            ["git", "show", f"{HISTORY}:{TARGET}"],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-    except subprocess.CalledProcessError:
-        return None
-
-
 def main():
-    parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--file")
-    mode.add_argument("--history", action="store_true")
-    args = parser.parse_args()
+    args = check_support.parse_mode_args()
 
     label = f"{HISTORY}:{TARGET}" if args.history else (args.file or TARGET)
     if args.history:
-        text = history_text()
+        text = check_support.read_history(HISTORY, TARGET)
         if text is None:
-            print(f"FAIL cannot read {label}; this check needs the full history (git fetch --unshallow)")
             return 1
     else:
         text = Path(label).read_text(encoding="utf-8")
