@@ -2,6 +2,7 @@
 """Shared --file/--history CLI and git-history helpers for bin/check-*.py."""
 
 import argparse
+import ast
 import subprocess
 
 
@@ -25,3 +26,24 @@ def read_history(revision, target):
         print(f"FAIL cannot read {revision}:{target}; shallow clone? git fetch --unshallow")
         return None
     return result.stdout
+
+
+def history_refs(script):
+    """Return the (revision, target) pairs a check declares in HISTORY or HISTORY_CASES."""
+    tree = ast.parse(script.read_text(encoding="utf-8"))
+    values = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            try:
+                values[node.targets[0].id] = ast.literal_eval(node.value)
+            except (ValueError, SyntaxError):
+                continue
+    refs = []
+    if isinstance(values.get("HISTORY"), str) and isinstance(values.get("TARGET"), str):
+        refs.append((values["HISTORY"], values["TARGET"]))
+    cases = values.get("HISTORY_CASES")
+    if isinstance(cases, (list, tuple)):
+        for item in cases:
+            if isinstance(item, (list, tuple)) and len(item) == 2 and all(isinstance(part, str) for part in item):
+                refs.append((item[0], item[1]))
+    return refs

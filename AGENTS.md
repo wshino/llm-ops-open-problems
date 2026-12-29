@@ -9,6 +9,7 @@ check's docstring `Mistake:` line; edit the check and run `bin/render-rule-table
 |---|---|
 | A check ignored --file with --history and crashed on missing history | `bin/check-cli-contract.py` |
 | A check passed on an empty target instead of failing | `bin/check-empty-target.py` |
+| A check declared a history target it never read and replayed a commit without the weed | `bin/check-history-proof.py` |
 | A check flagged clean prose or missed a bad variant because it matched text loosely | `bin/check-parser-fixtures.py` |
 | X post examples drifted into a digest heading and a closing call to action | `bin/check-post-examples.py` |
 | README carried its own table of the 7 open problems | `bin/check-readme-problem-list.py` |
