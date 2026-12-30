@@ -12,14 +12,16 @@ import check_support
 
 HISTORY = "cc70818"
 TARGET = "bin/__pycache__/check_support.cpython-315.pyc"
+CHECKS_DIR = Path(__file__).resolve().parent
+ROOT = CHECKS_DIR.parent
 
 
 def is_generated(path):
     return path.endswith((".pyc", ".pyo")) or "__pycache__/" in path or path.startswith("__pycache__/")
 
 
-def listed(command):
-    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+def listed(command, cwd=None):
+    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8")
     if result.returncode != 0:
         return None
     return result.stdout.splitlines()
@@ -46,7 +48,7 @@ def main():
         paths = [line.strip() for line in text.splitlines() if line.strip()]
         label = str(path)
     else:
-        paths = listed(["git", "ls-files"])
+        paths = listed(["git", "ls-files"], ROOT)
         if paths is None:
             print("FAIL cannot list tracked files; run in a git checkout")
             return 1
