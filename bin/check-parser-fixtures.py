@@ -16,8 +16,36 @@ HISTORY_CASES = [
     ("5a29a9e", "bin/check-post-examples.py"),
     ("f920f86", "bin/check-readme-problem-list.py"),
     ("c8b06da", "bin/check-readme-problem-list.py"),
+    ("7ccd895", "bin/check-unused-code.py"),
 ]
 SPECS = {
+    "check-unused-code.py": [
+        (
+            "used name bound in with",
+            0,
+            "with open(\"x\") as handle:\n    print(handle)\n",
+        ),
+        (
+            "unused name bound in with",
+            1,
+            "with open(\"x\") as handle:\n    pass\n",
+        ),
+        (
+            "unused name bound in except",
+            1,
+            "try:\n    pass\nexcept ValueError as err:\n    pass\n",
+        ),
+        (
+            "unused name bound in a nested with",
+            1,
+            "if True:\n    with open(\"x\") as nested:\n        pass\n",
+        ),
+        (
+            "unused name bound by walrus",
+            1,
+            "if (value := 1):\n    pass\n",
+        ),
+    ],
     "check-post-examples.py": [
         (
             "personal post with 今週の in a sentence",
