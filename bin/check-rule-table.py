@@ -15,31 +15,11 @@ from pathlib import Path
 import check_support
 from rule_table import END, START, table_lines
 
-HISTORY_CASES = [("5a29a9e", "bin/check-post-examples.py")]
+HISTORY_CASES = [("4f01084", "AGENTS.md")]
 CHECKS_DIR = Path(__file__).resolve().parent
 ROOT = CHECKS_DIR.parent
 SKILL = Path(".cursor/skills/verify-docs-checks/SKILL.md")
 DOCTOR_REF = re.compile(r"git cat-file -e ([0-9a-f]{7,}:[^\s&]+)")
-
-
-def history_refs(script):
-    tree = ast.parse(script.read_text(encoding="utf-8"))
-    values = {}
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            try:
-                values[node.targets[0].id] = ast.literal_eval(node.value)
-            except (ValueError, SyntaxError):
-                continue
-    refs = []
-    if isinstance(values.get("HISTORY"), str) and isinstance(values.get("TARGET"), str):
-        refs.append((values["HISTORY"], values["TARGET"]))
-    cases = values.get("HISTORY_CASES")
-    if isinstance(cases, (list, tuple)):
-        for item in cases:
-            if isinstance(item, (list, tuple)) and len(item) == 2 and all(isinstance(part, str) for part in item):
-                refs.append((item[0], item[1]))
-    return refs
 
 
 def validate(root, git_root):
@@ -69,7 +49,7 @@ def validate(root, git_root):
         docstring = ast.get_docstring(tree) or ""
         if not any(line.startswith("Mistake: ") for line in docstring.splitlines()):
             findings.append(f"{script.name}: docstring has no 'Mistake:' line; add one for bin/render-rule-table.py")
-        refs = history_refs(script)
+        refs = check_support.history_refs(script)
         if not refs:
             findings.append(f"{script.name}: declares no HISTORY or HISTORY_CASES revision")
         for revision, target in refs:
@@ -123,16 +103,19 @@ def main():
     args = check_support.parse_mode_args(parser)
 
     if args.history:
-        revision = HISTORY_CASES[0][0]
-        with tempfile.TemporaryDirectory() as tmp:
-            if not materialize(revision, tmp):
-                print(f"FAIL cannot read {revision}; shallow clone? git fetch --unshallow")
+        for revision, target in HISTORY_CASES:
+            with tempfile.TemporaryDirectory() as tmp:
+                if not materialize(revision, tmp):
+                    print(f"FAIL cannot read {revision}; shallow clone? git fetch --unshallow")
+                    return 1
+                if not (Path(tmp) / target).exists():
+                    print(f"FAIL {revision}:{target} is missing; this check no longer replays its weed")
+                    return 1
+                findings = validate(Path(tmp), ROOT)
+            if not findings:
+                print(f"FAIL {revision}:{target} passes the rule-table check; this check no longer catches its weed")
                 return 1
-            findings = validate(Path(tmp), ROOT)
-        if not findings:
-            print(f"FAIL {revision} passes the rule-table check; this check no longer catches its weed")
-            return 1
-        print(f"ok {revision} drifts from the checks ({len(findings)} finding(s))")
+            print(f"ok {revision}:{target} drifts from the checks ({len(findings)} finding(s))")
         return 0
 
     if args.root:
